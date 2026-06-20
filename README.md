@@ -52,69 +52,43 @@ The application runs as a **4-container Docker Compose** stack with a strict boo
 
 ## Setup Instructions
 
-### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Engine + Docker Compose)
-
-That's it. No local Python, Node.js, or PostgreSQL installation required.
-
-### Quick Start
+### Option 1: Docker (Recommended for Reviewers)
+This requires zero local dependencies—only Docker Desktop is needed.
 
 ```bash
 # 1. Clone the repository
 git clone <repo-url>
 cd qode-backtest
 
-# 2. (Optional) Create a .env file from the example
-cp .env.example .env
+# 2. Build and launch the entire stack
+docker-compose up --build
+```
+*Note: The seeder container runs with the `--mock` flag by default. This guarantees a flawless, instant boot without hitting yfinance API rate limits.*
 
-# 3. Build and launch the entire stack
-docker compose up --build
+### Option 2: Manual Local Setup (Using Neon Database)
+If you prefer running the app locally without Docker, you can connect to a cloud PostgreSQL database like Neon.
+
+1. **Environment Setup**
+Create a `.env` file in the root directory (you can copy `.env.example`) and configure your Neon database connection:
+```env
+DATABASE_URL="postgresql://<user>:<password>@<neon-host>/<dbname>?sslmode=require"
 ```
 
-On first run, Docker will:
-1. Pull the PostgreSQL 16 and Node 20 base images
-2. Build the backend (Python 3.11) and frontend (Node 20) images
-3. Start PostgreSQL, execute `database/schema.sql` to create all tables
-4. Wait for the database healthcheck to pass
-5. Run the **seeder** container to populate stock data (exits when done)
-6. Start the **backend** API server
-7. Start the **frontend** dev server
-
-Once you see output from all services, the app is live:
-
-| Service | URL |
-|---------|-----|
-| **Frontend** | [http://localhost:3000](http://localhost:3000) |
-| **Backend API** | [http://localhost:8000](http://localhost:8000) |
-| **API Docs (Swagger)** | [http://localhost:8000/docs](http://localhost:8000/docs) |
-| **Health Check** | [http://localhost:8000/api/health](http://localhost:8000/api/health) |
-
-### Useful Commands
-
+2. **Run the Backend**
+Open a terminal and start the FastAPI server:
 ```bash
-# Start in detached (background) mode
-docker compose up --build -d
-
-# View live logs
-docker compose logs -f
-
-# View logs for a specific service
-docker compose logs -f backend
-
-# Stop all containers
-docker compose down
-
-# Stop and delete the database volume (full reset)
-docker compose down -v
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --port 8000
 ```
 
-### Environment Configuration
-
-All environment variables are pre-configured in `docker-compose.yml` for inter-container communication. No `.env` file is required for a standard Docker run.
-
-If you need to customize credentials or connect to an external database, copy `.env.example` to `.env` and edit the values. See `.env.example` for documentation on each variable.
-
-> **Note:** Environment variables set in `docker-compose.yml` take precedence over `.env` file values because Python's `os.getenv()` reads actual environment variables first, and `load_dotenv()` does not override existing values.
+3. **Run the Frontend**
+Open a new terminal and start the Vite dev server:
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 ## Data Ingestion & Mock Data
 
