@@ -1,0 +1,22 @@
+# Node / React (Frontend)
+node_modules/
+build/
+dist/
+coverage/
+
+# Python (Backend & Scripts)
+**/__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.venv/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# OS / Logs
+.DS_Store
+*.log
