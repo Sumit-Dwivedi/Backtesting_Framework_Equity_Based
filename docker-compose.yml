@@ -1,0 +1,73 @@
+# ============================================================
+# qode-backtest — Docker Compose
+# ============================================================
+# Boot order:  db (healthy) → seeder (completes) → backend
+#              frontend starts independently
+# ============================================================
+
+services:
+  # ── PostgreSQL Database ────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qode_user
+      POSTGRES_PASSWORD: qode_pass
+      POSTGRES_DB: qode_backtest
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qode_user -d qode_backtest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ── Database Seeder (run-once) ─────────────────────────────
+  seeder:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://qode_user:qode_pass@db:5432/qode_backtest
+    working_dir: /workspace
+    command: ["python", "scripts/seed_data.py", "--mock"]
+    # This container seeds the DB and exits; it should not restart.
+    restart: "no"
+
+  # ── FastAPI Backend ────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      seeder:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://qode_user:qode_pass@db:5432/qode_backtest
+      HOST: "0.0.0.0"
+      PORT: "8000"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  # ── Vite / React Frontend ─────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      # Tells vite.config.ts proxy to route /api requests to the backend container
+      API_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

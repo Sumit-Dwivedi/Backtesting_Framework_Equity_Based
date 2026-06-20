@@ -1,0 +1,45 @@
+# Version control
+.git
+.gitignore
+
+# Dependencies (rebuilt inside containers)
+node_modules
+frontend/node_modules
+backend/venv
+backend/env
+backend/.venv
+
+# Python artifacts
+**/__pycache__
+*.py[cod]
+*$py.class
+
+# Environment files (secrets — injected via docker-compose env)
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+*.log
+
+# Build artifacts
+dist
+build
+coverage
+
+# IDE / Editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# Docker
+docker-compose.yml
+Dockerfile
+
+# Docs and metadata (not needed in images)
+docs
+README.md
+metadata.json
+.gemini
